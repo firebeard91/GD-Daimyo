@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Grand Dominion</string>
+    <string name="app_name">Daimyo &amp; Dynasty</string>
     <string name="quit_title">Leave Grand Dominion?</string>
     <string name="quit_body">Your campaign is saved at the end of every turn.</string>
     <string name="quit_yes">Leave</string>
