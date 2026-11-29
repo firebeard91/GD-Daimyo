@@ -44,7 +44,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode((System.getenv('CQ_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName System.getenv('CQ_VERSION_NAME') ?: '2.1'
+        versionName System.getenv('CQ_VERSION_NAME') ?: '2.1.2'
     }
 
     signingConfigs {

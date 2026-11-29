@@ -377,6 +377,7 @@ body.phone .menu .menuBox{padding:14px}
 <script>
 {
 'use strict';
+(()=>{const show=m=>{const n=document.getElementById('titleNote');if(n&&/Drawing/.test(n.textContent))n.textContent='Could not load the game: '+m};window.addEventListener('error',e=>show(e.message||'script error'));window.addEventListener('unhandledrejection',e=>show((e.reason&&e.reason.message)||String(e.reason)))})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const R=Math.random,clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(R()*a.length)],lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -927,7 +928,7 @@ const MW=PROJ.W,MH=PROJ.H;let land,base,snowW,lab;
 function geoPath(x,pts,close=true){x.beginPath();pts.forEach((p,i)=>{const [a,b]=PROJ.f(p[0],p[1]);i?x.lineTo(a,b):x.moveTo(a,b)});if(close)x.closePath()}
 /* ---------- map cache (IndexedDB): skips the slow build on later launches ---------- */
 const MAPKEY='cq-map-v3-'+hash(PDX.length*7+GEO_MAIN.length,GEO_ISLANDS.length*13+GEO_RIVERS.length)+'-'+PDX.map(d=>d[0]+d[1]+d[2]).join('').length;
-function idb(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('no idb');const r=indexedDB.open('clan-conquer',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('saves'))d.createObjectStore('saves')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idb(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej('no idb');const r=indexedDB.open('clan-conquer',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('saves'))d.createObjectStore('saves')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('map cache blocked'))})}
 async function mapCacheLoad(){const db=await idb();const v=await new Promise((res,rej)=>{const t=db.transaction('kv').objectStore('kv').get(MAPKEY);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)});if(!v)return false;
  ({grid,tex,nb,cdist,land,base,snowW,ADJ,PT,RIVERS,EDGE,COAST,SEAD}=v);return true}
 async function mapCacheSave(){const db=await idb();await new Promise((res,rej)=>{const st=db.transaction('kv','readwrite').objectStore('kv');st.clear();const t=st.put({grid,tex,nb,cdist,land,base,snowW,ADJ,PT,RIVERS,EDGE,COAST,SEAD},MAPKEY);t.onsuccess=res;t.onerror=()=>rej(t.error)})}
@@ -3179,7 +3180,7 @@ async function startCustom(){const fa=CB.facs[0],fd=CB.facs[1],siege=CB.kind==='
  const ter=CB.terr==='random'?pick(['plains','plains','hills','forest','marsh','mountains','coast']):CB.terr;
  const cand=G.p.filter(p=>ter==='coast'?COAST[p.id]&&(PT[p.id]==='plains'||PT[p.id]==='hills'):PT[p.id]===ter),q=pick(cand.length?cand:G.p);
  q.o=fd;q.gar=[];q.siege=null;q.b.walls=siege?CB.walls:0;q.type=siege?CB.type:'city';q.pop=Math.max(q.pop,7000);
- const mkGen=(f,st)=>{const c=newChar(f,{role:'cmd',age:28+Math.floor(R()*25),sur:FAC[f].ev?'':`of ${q.name}`});c.stars=st;c.loyal=10;return c};
+ const mkGen=(f,st)=>{const c=newChar(f,{role:'cmd',age:28+Math.floor(R()*25),first:FAC[f].ev?undefined:pick(GIVEN),sur:FAC[f].ev?'':pick(FAC[f].sur||FAC.reb.sur)});c.stars=st;c.loyal=10;return c};
  const ga=mkGen(fa,CB.gen[0]),gd=mkGen(fd,CB.gen[1]);
  const near=ADJ[q.id][0]??q.id,a=newArmy(fa,siege?q.id:near,CB.army[0].map(t=>mu(t)),ga.id),dA=newArmy(fd,q.id,CB.army[1].map(t=>mu(t)),gd.id);
  if(siege)q.siege={f:fa,t:4,eq:{...CB.eq},works:[]};
@@ -3241,7 +3242,7 @@ function newGame(hum,diff,len,scale=1,tutOn=true,sy=1550){const ord=FO.filter(f=
 function enterCamp(){$('#menu').hidden=true;$('#custom').hidden=true;$('#battle').hidden=true;$('#camp').hidden=false;G.sel=null;G.sailing=false;picked.clear();render();{const c=capOf(G.player)||G.p.find(p=>p.o===G.player)||G.p[0];mvCentre(c.x,c.y,1.5)}if(G.turn===1&&!G.seenHelp){G.seenHelp=1;help()}}
 window.CC={render:()=>render(),get G(){return G},get B(){return B},endTurn,attack,runBattle,mkBattle,autoResolve,newGame,enterCamp,ADJ:()=>ADJ,COAST:()=>COAST,EDGE:()=>EDGE,mvCentre:(x,y,z)=>mvCentre(x,y,z),MV,SEAD:()=>SEAD,EDGE:()=>EDGE,order,net,reach,sailTargets,step:dt=>step(dt),formLine,arrange,familyTree,diplomacy,useAbility,aiThink,cam,art:{unitArt,sprite,U,FAC,portrait},CB,showCustom,startCustom,speedOf,incomeParts,dbg:{PROJ,get land(){return land},get grid(){return grid},PD,MW,MH},orderAttack:t=>orderAttack(t),startSiege,siegeScreen,papalAttack,X:{qrCanvas:(t,p)=>qrCanvas(t,p),packSave:()=>packSave(),unpackSave:p=>unpackSave(p),die:(c,w)=>die(c,w),addClaim:(a,b)=>addClaim(a,b),navalBattle:(x,f)=>navalBattle(x,f),tradeRound:()=>tradeRound(),papalElection:()=>papalElection(),ceasefires:()=>ceasefires(),routeOf:(a,b)=>routeOf(a,b),seedPlague:(n,d)=>seedPlague(n,d),plagueRound:()=>plagueRound()},showWheel:(x,y)=>showWheel(x,y),endBattle:(w,t)=>endBattle(w,t),clickProv:id=>clickProv(id)};
 renderMenu();$('#contBtn').hidden=!loadSave();
-setTimeout(async()=>{let cached=false;try{cached=await mapCacheLoad()}catch(e){cached=false}if(!cached){buildMap();mapCacheSave().catch(()=>{})}fleetAnchors();drawMap(null);try{const u=`url(${mc.toDataURL('image/jpeg',.7)})`;$('#menuBg').style.backgroundImage=u;$('#titleBg').style.backgroundImage=u}catch(e){}$('#titleNote').textContent='';renderMenu();$('#mapNote').textContent='Your progress is saved on this device at the end of every turn. Use a save code to move it between devices.'},30);
+setTimeout(async()=>{let cached=false;try{cached=await Promise.race([mapCacheLoad(),new Promise(r=>setTimeout(()=>r(false),4000))])}catch(e){cached=false}if(!cached){buildMap();mapCacheSave().catch(()=>{})}fleetAnchors();drawMap(null);try{const u=`url(${mc.toDataURL('image/jpeg',.7)})`;$('#menuBg').style.backgroundImage=u;$('#titleBg').style.backgroundImage=u}catch(e){}$('#titleNote').textContent='';renderMenu();$('#mapNote').textContent='Your progress is saved on this device at the end of every turn. Use a save code to move it between devices.'},30);
 // offline support when hosted as a web app (not inside the Android shell, which ships its own files)
 try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/appassets\.androidplatform\.net|claude|claudeusercontent/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 

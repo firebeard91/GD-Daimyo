@@ -1,5 +1,6 @@
 {
 'use strict';
+(()=>{const show=m=>{const n=document.getElementById('titleNote');if(n&&/Drawing/.test(n.textContent))n.textContent='Could not load the game: '+m};window.addEventListener('error',e=>show(e.message||'script error'));window.addEventListener('unhandledrejection',e=>show((e.reason&&e.reason.message)||String(e.reason)))})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const R=Math.random,clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(R()*a.length)],lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

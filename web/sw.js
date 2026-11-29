@@ -1,6 +1,6 @@
 // Offline support for the hosted web version (the Android app ships its own copy and does not use this).
 // Bump VERSION whenever web/index.html changes so players get the new build.
-const VERSION = 'cq-2.1';
+const VERSION = 'cq-2.1.2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

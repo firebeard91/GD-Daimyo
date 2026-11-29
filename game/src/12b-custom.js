@@ -51,7 +51,7 @@ async function startCustom(){const fa=CB.facs[0],fd=CB.facs[1],siege=CB.kind==='
  const ter=CB.terr==='random'?pick(['plains','plains','hills','forest','marsh','mountains','coast']):CB.terr;
  const cand=G.p.filter(p=>ter==='coast'?COAST[p.id]&&(PT[p.id]==='plains'||PT[p.id]==='hills'):PT[p.id]===ter),q=pick(cand.length?cand:G.p);
  q.o=fd;q.gar=[];q.siege=null;q.b.walls=siege?CB.walls:0;q.type=siege?CB.type:'city';q.pop=Math.max(q.pop,7000);
- const mkGen=(f,st)=>{const c=newChar(f,{role:'cmd',age:28+Math.floor(R()*25),sur:FAC[f].ev?'':`of ${q.name}`});c.stars=st;c.loyal=10;return c};
+ const mkGen=(f,st)=>{const c=newChar(f,{role:'cmd',age:28+Math.floor(R()*25),first:FAC[f].ev?undefined:pick(GIVEN),sur:FAC[f].ev?'':pick(FAC[f].sur||FAC.reb.sur)});c.stars=st;c.loyal=10;return c};
  const ga=mkGen(fa,CB.gen[0]),gd=mkGen(fd,CB.gen[1]);
  const near=ADJ[q.id][0]??q.id,a=newArmy(fa,siege?q.id:near,CB.army[0].map(t=>mu(t)),ga.id),dA=newArmy(fd,q.id,CB.army[1].map(t=>mu(t)),gd.id);
  if(siege)q.siege={f:fa,t:4,eq:{...CB.eq},works:[]};
