@@ -1,0 +1,82 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to attach the APK to a GitHub Release when you push a v* tag
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.CQ_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the game page from game/src
+        run: |
+          if [ -f game/build.sh ]; then sh game/build.sh; else echo "No game folder, using web/index.html as committed"; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # GitHub's Ubuntu runners come with the Android SDK; just add the Android 16 platform to it
+      - name: Install Android 16 (API 36) platform
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(command -v sdkmanager)"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: clan-and-conquer-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      # ---- signed release (only when the keystore secrets are set) ----
+      - name: Decode release keystore
+        if: env.HAS_KEY == 'true'
+        run: echo "${{ secrets.CQ_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Build signed release APK and AAB
+        if: env.HAS_KEY == 'true'
+        env:
+          CQ_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          CQ_KEYSTORE_PASSWORD: ${{ secrets.CQ_KEYSTORE_PASSWORD }}
+          CQ_KEY_ALIAS: ${{ secrets.CQ_KEY_ALIAS }}
+          CQ_KEY_PASSWORD: ${{ secrets.CQ_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+
+      - name: Upload signed release
+        if: env.HAS_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clan-and-conquer-release
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+
+      - name: Attach to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          fail_on_unmatched_files: false
