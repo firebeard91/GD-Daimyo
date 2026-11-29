@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.ClanConquer" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/lacquer</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="colorPrimary">#C8392B</item>
+        <item name="colorAccent">#C9A24A</item>
+    </style>
+</resources>

@@ -1,0 +1,89 @@
+import javax.inject.Inject
+
+plugins {
+    id 'com.android.application'
+}
+
+// Copies the game (web/index.html and its icons) into the APK's assets as www/ on every build,
+// so the app always ships whatever is in web/.
+abstract class SyncWebAssets extends DefaultTask {
+    @InputDirectory
+    abstract DirectoryProperty getWebDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @Inject
+    abstract FileSystemOperations getFs()
+
+    @TaskAction
+    void sync() {
+        fs.sync {
+            from(webDir) {
+                include 'index.html'
+                include 'icons/**'
+            }
+            into(outputDir.dir('www'))
+        }
+    }
+}
+
+def syncWeb = tasks.register('syncWebAssets', SyncWebAssets) {
+    webDir = rootProject.layout.projectDirectory.dir('web')
+}
+
+// Release signing comes from environment variables (set by the GitHub workflow from repository secrets).
+def keystorePath = System.getenv('CQ_KEYSTORE_PATH')
+
+android {
+    namespace 'com.clanconquer.game'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.clanconquer.game'
+        minSdk 24
+        targetSdk 36
+        versionCode((System.getenv('CQ_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName System.getenv('CQ_VERSION_NAME') ?: '2.1'
+    }
+
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('CQ_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('CQ_KEY_ALIAS')
+                keyPassword System.getenv('CQ_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(syncWeb, { it.outputDir })
+    }
+}
+
+dependencies {
+    // Keep every Kotlin standard-library artifact on one version. Without this, the old split
+    // kotlin-stdlib-jdk7/-jdk8 1.6.x (pulled in transitively) clashes with kotlin-stdlib 1.8.x
+    // ("Duplicate class kotlin.collections.jdk8...").
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
